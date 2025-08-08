@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>North & South Dakota Locations</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            color: #4a5568;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+            font-weight: 700;
+        }
+        .location-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 5px solid #667eea;
+            transition: transform 0.2s ease;
+        }
+        .location-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        .location-name {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+        .location-address {
+            color: #666;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+        .location-date {
+            color: #4a5568;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+        .no-locations {
+            text-align: center;
+            color: #666;
+            font-size: 1.1em;
+            padding: 40px;
+        }
+        .export-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+        .coordinates {
+            font-family: monospace;
+            font-size: 0.85em;
+            color: #888;
+        }
+        .summary {
+            background: #e6fffa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #38b2ac;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ North & South Dakota Locations</h1>
+        
+        <div class="export-buttons">
+            <button onclick="exportAsJSON()">Export as JSON</button>
+            <button onclick="exportAsCSV()">Export as CSV</button>
+            <button onclick="exportAsKML()">Export as KML</button>
+        </div>
+        
+        <div id="summary" class="summary"></div>
+        <div id="locations-container"></div>
+    </div>
+
+    <script>
+        // Your GeoJSON data
+        const geoData = {
+   "type":"FeatureCollection",
+   "features":[
+      {
+         "geometry":{
+            "coordinates":[
+               -103.8527620,
+               44.6744310
+            ],
+            "type":"Point"
+         },
+         "properties":{
+            "date":"2025-08-07T19:25:44Z",
+            "google_maps_url":"http://maps.google.com/?cid=11162534809555143603",
+            "location":{
+               "address":"415 5th Ave, Belle Fourche, SD 57717, United States",
+               "country_code":"US",
+               "name":"Geographic Center of the Nation Monument"
+            }
+         },
+         "type":"Feature"
+      },
+      {
+         "geometry":{
+            "coordinates":[
+               0,
+               0
+            ],
+            "type":"Point"
+         },
+         "properties":{
+            "date":"2025-07-05T21:11:06Z",
+            "google_maps_url":"http://maps.google.com/?q=Cottonwood+Canyon+Rd,+Utah&ftid=0x873506a7236363b7:0xb8982d00bde2877a",
+            "Comment":"No location information is available for this saved place"
+         },
+         "type":"Feature"
+      }
+      // ... rest of your data would go here
+   ]
+};
+
+        function isDakotaLocation(feature) {
+            const address = feature.properties.location?.address || '';
+            const name = feature.properties.location?.name || '';
+            const comment = feature.properties.Comment || '';
+            
+            // Check for North Dakota or South Dakota in address or name
+            const text = (address + ' ' + name + ' ' + comment).toLowerCase();
+            return text.includes(', nd ') || text.includes(', sd ') || 
+                   text.includes('north dakota') || text.includes('south dakota') ||
+                   text.includes('belle fourche') || // Known SD location
+                   (feature.geometry.coordinates[0] !== 0 && feature.geometry.coordinates[1] !== 0 &&
+                    feature.geometry.coordinates[0] >= -104.05 && feature.geometry.coordinates[0] <= -96.55 &&
+                    feature.geometry.coordinates[1] >= 45.93 && feature.geometry.coordinates[1] <= 49.0);
+        }
+
+        function formatDate(dateString) {
+            return new Date(dateString).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        function displayLocations() {
+            const dakotaLocations = geoData.features.filter(isDakotaLocation);
+            
+            const summaryEl = document.getElementById('summary');
+            const containerEl = document.getElementById('locations-container');
+            
+            if (dakotaLocations.length === 0) {
+                summaryEl.innerHTML = '<p class="no-locations">No locations found in North or South Dakota in your data.</p>';
+                return;
+            }
+
+            // Create summary
+            const northDakota = dakotaLocations.filter(loc => {
+                const text = ((loc.properties.location?.address || '') + ' ' + (loc.properties.location?.name || '')).toLowerCase();
+                return text.includes(', nd ') || text.includes('north dakota');
+            });
+            
+            const southDakota = dakotaLocations.filter(loc => {
+                const text = ((loc.properties.location?.address || '') + ' ' + (loc.properties.location?.name || '')).toLowerCase();
+                return text.includes(', sd ') || text.includes('south dakota') || text.includes('belle fourche');
+            });
+
+            summaryEl.innerHTML = `
+                <strong>Found ${dakotaLocations.length} location(s):</strong><br>
+                • North Dakota: ${northDakota.length}<br>
+                • South Dakota: ${southDakota.length}
+            `;
+
+            // Display locations
+            containerEl.innerHTML = dakotaLocations.map(location => {
+                const props = location.properties;
+                const coords = location.geometry.coordinates;
+                
+                return `
+                    <div class="location-card">
+                        <div class="location-name">
+                            ${props.location?.name || 'Unnamed Location'}
+                        </div>
+                        <div class="location-address">
+                            ${props.location?.address || props.Comment || 'No address available'}
+                        </div>
+                        <div class="location-date">
+                            📅 ${formatDate(props.date)}
+                        </div>
+                        <div class="coordinates">
+                            📍 ${coords[1].toFixed(6)}, ${coords[0].toFixed(6)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function exportAsJSON() {
+            const dakotaLocations = geoData.features.filter(isDakotaLocation);
+            const exportData = {
+                type: "FeatureCollection",
+                features: dakotaLocations
+            };
+            
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'dakota_locations.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportAsCSV() {
+            const dakotaLocations = geoData.features.filter(isDakotaLocation);
+            
+            const headers = ['Name', 'Address', 'Date', 'Latitude', 'Longitude', 'Google Maps URL'];
+            const rows = dakotaLocations.map(loc => {
+                const props = loc.properties;
+                const coords = loc.geometry.coordinates;
+                
+                return [
+                    props.location?.name || 'Unnamed Location',
+                    props.location?.address || props.Comment || '',
+                    formatDate(props.date),
+                    coords[1].toFixed(6),
+                    coords[0].toFixed(6),
+                    props.google_maps_url || ''
+                ].map(field => `"${field}"`).join(',');
+            });
+            
+            const csv = [headers.join(','), ...rows].join('\n');
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'dakota_locations.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportAsKML() {
+            const dakotaLocations = geoData.features.filter(isDakotaLocation);
+            
+            let kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+    <Document>
+        <name>North & South Dakota Locations</name>
+        <description>Exported from Google Maps saved places</description>
+`;
+
+            dakotaLocations.forEach(location => {
+                const props = location.properties;
+                const coords = location.geometry.coordinates;
+                
+                kml += `
+        <Placemark>
+            <name>${props.location?.name || 'Unnamed Location'}</name>
+            <description><![CDATA[
+                <p><strong>Address:</strong> ${props.location?.address || props.Comment || 'No address available'}</p>
+                <p><strong>Date:</strong> ${formatDate(props.date)}</p>
+                <p><strong>Google Maps:</strong> <a href="${props.google_maps_url}">View on Google Maps</a></p>
+            ]]></description>
+            <Point>
+                <coordinates>${coords[0]},${coords[1]},0</coordinates>
+            </Point>
+        </Placemark>`;
+            });
+            
+            kml += `
+    </Document>
+</kml>`;
+            
+            const blob = new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'dakota_locations.kml';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Initialize the display
+        displayLocations();
+    </script>
+</body>
+</html>
